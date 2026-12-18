@@ -123,6 +123,17 @@ celery -A app.core.celery_app worker -B --loglevel=info
 
 Demo accounts created by the seed script (password `password123`):
 `admin@ticketing.dev`, `organizer@ticketing.dev`, `customer@ticketing.dev`.
+
+Customers and organizers sign up through `POST /auth/register`; **admins cannot**
+(that would let anyone take over the platform). Create or promote admins from the server:
+
+```bash
+python -m scripts.create_admin ops@example.com "Ops Admin"   # asks for the password
+python -m scripts.create_admin someone@example.com --promote # make an existing user an admin
+```
+
+An admin can manage every event (publish, cancel with refunds, promo codes), and
+`/organizer/dashboard` shows platform-wide totals, including the platform's fee revenue.
 Sample events use promo code `CONCERT20`.
 
 ### Environment variables (`.env.example`)

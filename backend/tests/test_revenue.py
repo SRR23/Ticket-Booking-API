@@ -1,5 +1,9 @@
 from datetime import timedelta
 
+from sqlalchemy import update
+
+from app.models import User
+from app.models.enums import UserRole
 from app.services.revenue_service import calculate_platform_fee
 from tests.helpers import book, create_promo, create_published_event, pay, register_and_login
 
@@ -79,3 +83,23 @@ async def test_dashboard_totals_only_include_own_events(client, organizer, custo
     assert dashboard["tickets_sold"] == 1
     assert dashboard["revenue"]["gross_revenue"] == 100_000
     assert dashboard["revenue"]["organizer_earnings"] == 90_000
+
+
+async def test_admin_dashboard_spans_all_organizers(client, organizer, customer, db_session):
+    for organizer_headers in (organizer, await register_and_login(client, "ORGANIZER")):
+        event = await create_published_event(client, organizer_headers)
+        booking = (await book(client, customer, event["id"], event["ticket_types"][0]["id"])).json()
+        await pay(client, customer, booking["id"])
+
+    # Admins can't self-register, so promote a fresh account directly (as scripts/create_admin.py does).
+    admin_headers = await register_and_login(client, "CUSTOMER")
+    admin_id = (await client.get("/auth/me", headers=admin_headers)).json()["id"]
+    await db_session.execute(update(User).where(User.id == admin_id).values(role=UserRole.ADMIN))
+    await db_session.commit()
+
+    dashboard = (await client.get("/organizer/dashboard", headers=admin_headers)).json()
+    assert dashboard["total_events"] == 2
+    assert dashboard["revenue"]["gross_revenue"] == 200_000
+    assert dashboard["revenue"]["platform_fee"] == 20_000
+    assert len({event_report["organizer_id"] for event_report in dashboard["events"]}) == 2
+    assert all(event_report["organizer_name"] == "Test User" for event_report in dashboard["events"])

@@ -16,25 +16,42 @@ export function DashboardPage() {
   if (error) return <ErrorState error={error} onRetry={reload} />
 
   const { revenue } = dashboard
-  const newEventButton = (
+  // Admins see every organizer's events, so the platform's income (the fee) is "their" number,
+  // and they don't create events themselves (an event they created would be owned by the admin).
+  const isAdmin = currentUser.role === 'ADMIN'
+  const newEventButton = isAdmin ? null : (
     <ButtonLink to="/organizer/events/new">
       <CalendarPlus className="size-4" /> New event
     </ButtonLink>
   )
+  const feeLabel = `${revenue.platform_fee_percent}%`
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title={currentUser.role === 'ADMIN' ? 'Platform dashboard' : 'Organizer dashboard'}
-        description={`Earnings are after the ${revenue.platform_fee_percent}% platform fee, which applies to money kept after refunds.`}
+        title={isAdmin ? 'Platform overview' : 'Organizer dashboard'}
+        description={
+          isAdmin
+            ? `Every organizer's events. The platform keeps ${feeLabel} of the money retained after refunds.`
+            : `Earnings are after the ${feeLabel} platform fee, which applies to money kept after refunds.`
+        }
         actions={newEventButton}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Tickets sold" value={dashboard.tickets_sold} hint={`${dashboard.tickets_refunded} refunded`} icon={Ticket} />
         <StatCard label="Retained revenue" value={formatMoney(revenue.retained_revenue)} hint={`Gross ${formatMoney(revenue.gross_revenue)}`} icon={Banknote} tone="sky" />
-        <StatCard label={`Platform fee (${revenue.platform_fee_percent}%)`} value={formatMoney(revenue.platform_fee)} icon={Percent} tone="amber" />
-        <StatCard label="Your earnings" value={formatMoney(revenue.organizer_earnings)} icon={Wallet} tone="emerald" />
+        {isAdmin ? (
+          <>
+            <StatCard label="Paid to organizers" value={formatMoney(revenue.organizer_earnings)} icon={Wallet} tone="amber" />
+            <StatCard label={`Platform revenue (${feeLabel})`} value={formatMoney(revenue.platform_fee)} icon={Percent} tone="emerald" />
+          </>
+        ) : (
+          <>
+            <StatCard label={`Platform fee (${feeLabel})`} value={formatMoney(revenue.platform_fee)} icon={Percent} tone="amber" />
+            <StatCard label="Your earnings" value={formatMoney(revenue.organizer_earnings)} icon={Wallet} tone="emerald" />
+          </>
+        )}
       </div>
 
       <Card className="overflow-hidden">
@@ -47,7 +64,11 @@ export function DashboardPage() {
             <EmptyState
               icon={CalendarPlus}
               title="No events yet"
-              description="Create your first event, add VIP and Regular tickets, then publish it."
+              description={
+                isAdmin
+                  ? 'No organizer has created an event yet.'
+                  : 'Create your first event, add VIP and Regular tickets, then publish it.'
+              }
               action={newEventButton}
             />
           </div>
@@ -57,11 +78,12 @@ export function DashboardPage() {
               <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase">
                 <tr>
                   <th className="px-6 py-3">Event</th>
+                  {isAdmin && <th className="px-6 py-3">Organizer</th>}
                   <th className="px-6 py-3">Status</th>
                   <th className="px-6 py-3 text-right">Sold</th>
                   <th className="px-6 py-3 text-right">Pending</th>
                   <th className="px-6 py-3 text-right">Refunds</th>
-                  <th className="px-6 py-3 text-right">Earnings</th>
+                  <th className="px-6 py-3 text-right whitespace-nowrap">{isAdmin ? 'Platform fee' : 'Earnings'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -78,6 +100,7 @@ export function DashboardPage() {
                         </Link>
                         <p className="text-xs text-slate-500">{formatDateTime(eventReport.starts_at)}</p>
                       </td>
+                      {isAdmin && <td className="px-6 py-4 whitespace-nowrap text-slate-600">{eventReport.organizer_name}</td>}
                       <td className="px-6 py-4">
                         <StatusBadge status={eventReport.status} />
                       </td>
@@ -97,7 +120,9 @@ export function DashboardPage() {
                         )}
                       </td>
                       <td className="px-6 py-4 text-right font-semibold text-emerald-700 tabular-nums">
-                        {formatMoney(eventReport.revenue.organizer_earnings)}
+                        {formatMoney(
+                          isAdmin ? eventReport.revenue.platform_fee : eventReport.revenue.organizer_earnings,
+                        )}
                       </td>
                     </tr>
                   )

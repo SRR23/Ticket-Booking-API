@@ -29,6 +29,9 @@ class TicketTypeSales(BaseModel):
 class EventSalesReport(BaseModel):
     event_id: int
     title: str
+    # Who owns the event; useful for admins, whose dashboard spans every organizer.
+    organizer_id: int
+    organizer_name: str
     starts_at: datetime
     status: EventStatus
     tickets_sold: int

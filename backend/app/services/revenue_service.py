@@ -53,11 +53,16 @@ async def build_event_report(session: AsyncSession, event: Event) -> EventSalesR
         )
     )
 
+    # Primary-key lookup; the session's identity map makes repeats for the same organizer free.
+    organizer = await session.get(User, event.organizer_id)
+
     retained_revenue = gross_revenue - refunded_amount
     platform_fee = calculate_platform_fee(retained_revenue)
     return EventSalesReport(
         event_id=event.id,
         title=event.title,
+        organizer_id=event.organizer_id,
+        organizer_name=organizer.full_name,
         starts_at=event.starts_at,
         status=event.status,
         tickets_sold=sum(ticket_type.sold_quantity for ticket_type in event.ticket_types),
