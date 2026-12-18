@@ -29,9 +29,15 @@ function withNextPath(authPagePath, nextPath) {
   return nextPath ? `${authPagePath}?next=${encodeURIComponent(nextPath)}` : authPagePath
 }
 
-function landingPathFor(user, requestedPath) {
+/**
+ * Where to go after login/sign-up. A requested `?next=` path always wins (e.g. back to the event a guest was booking).
+ * Otherwise: organizers/admins -> dashboard; customers -> My Bookings after login,
+ * but the events list after sign-up (a brand-new account has no bookings yet).
+ */
+function landingPathFor(user, requestedPath, { isNewAccount = false } = {}) {
   if (requestedPath) return requestedPath
-  return user.role === 'CUSTOMER' ? '/' : '/organizer'
+  if (user.role !== 'CUSTOMER') return '/organizer'
+  return isNewAccount ? '/' : '/bookings'
 }
 
 function AuthShell({ title, subtitle, children, footer }) {
@@ -146,7 +152,7 @@ export function RegisterPage() {
     try {
       const user = await register(form)
       toast.success('Account created!')
-      navigate(landingPathFor(user, nextPath), { replace: true })
+      navigate(landingPathFor(user, nextPath, { isNewAccount: true }), { replace: true })
     } catch (error) {
       toast.error(error.message)
     } finally {
