@@ -29,7 +29,7 @@ export function Layout() {
 
   function handleLogout() {
     logout()
-    navigate('/')
+    navigate('/', { replace: true })
   }
 
   return (

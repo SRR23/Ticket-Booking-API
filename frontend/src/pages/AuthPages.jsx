@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { Button, Card, Field, Input } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
+import { canRoleAccessPath } from '../lib/routeAccess'
 
 // Accounts created by `python -m scripts.seed` (see backend README).
 const DEMO_ACCOUNTS = [
@@ -35,7 +36,8 @@ function withNextPath(authPagePath, nextPath) {
  * but the events list after sign-up (a brand-new account has no bookings yet).
  */
 function landingPathFor(user, requestedPath, { isNewAccount = false } = {}) {
-  if (requestedPath) return requestedPath
+  // Ignore a `next` page this role can't open (e.g. an organizer logging in after a customer left /bookings).
+  if (requestedPath && canRoleAccessPath(user.role, requestedPath)) return requestedPath
   if (user.role !== 'CUSTOMER') return '/organizer'
   return isNewAccount ? '/' : '/bookings'
 }

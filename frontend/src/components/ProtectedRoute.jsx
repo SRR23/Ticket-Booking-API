@@ -9,11 +9,13 @@ import { ShieldAlert } from 'lucide-react'
  * backend, which checks the role and ownership on every request.
  */
 export function ProtectedRoute({ allowedRoles, children }) {
-  const { currentUser, isCheckingSession } = useAuth()
+  const { currentUser, isCheckingSession, didLogOutDeliberately } = useAuth()
   const location = useLocation()
 
   if (isCheckingSession) return <PageLoader />
   if (!currentUser) {
+    // Clicked "Log out": go home. Otherwise (not logged in / session expired): log in, then come back here.
+    if (didLogOutDeliberately) return <Navigate to="/" replace />
     return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />
   }
   if (allowedRoles && !allowedRoles.includes(currentUser.role)) {

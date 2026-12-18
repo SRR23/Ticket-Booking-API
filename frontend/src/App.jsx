@@ -12,9 +12,7 @@ import { EventsPage } from './pages/EventsPage'
 import { CreateEventPage } from './pages/organizer/CreateEventPage'
 import { DashboardPage } from './pages/organizer/DashboardPage'
 import { ManageEventPage } from './pages/organizer/ManageEventPage'
-
-const CUSTOMER_ONLY = ['CUSTOMER']
-const EVENT_MANAGERS = ['ORGANIZER', 'ADMIN']
+import { CUSTOMER_ONLY, EVENT_MANAGERS } from './lib/routeAccess'
 
 function NotFoundPage() {
   return (

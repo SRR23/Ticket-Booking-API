@@ -12,7 +12,8 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <AuthProvider>
         <App />
-        <Toaster position="top-right" richColors closeButton />
+        {/* Bottom-right so toasts never cover the sticky navbar (e.g. the Log out button). */}
+        <Toaster position="bottom-right" richColors closeButton />
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

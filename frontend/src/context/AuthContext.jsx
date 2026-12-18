@@ -9,6 +9,9 @@ export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null)
   // True until we know whether a stored token is still valid (avoids a login-page flash).
   const [isCheckingSession, setIsCheckingSession] = useState(true)
+  // True after the user clicked "Log out" (vs. a session that expired). Protected pages use it to
+  // send them home instead of to /login?next=..., so the next person to log in isn't sent to that page.
+  const [didLogOutDeliberately, setDidLogOutDeliberately] = useState(false)
 
   useEffect(() => {
     async function restoreSession() {
@@ -35,6 +38,7 @@ export function AuthProvider({ children }) {
     tokenStorage.save(await authApi.login(email, password))
     const user = await authApi.me()
     setCurrentUser(user)
+    setDidLogOutDeliberately(false)
     return user
   }, [])
 
@@ -49,11 +53,12 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     tokenStorage.clear()
     setCurrentUser(null)
+    setDidLogOutDeliberately(true)
   }, [])
 
   const value = useMemo(
-    () => ({ currentUser, isCheckingSession, login, register, logout }),
-    [currentUser, isCheckingSession, login, register, logout],
+    () => ({ currentUser, isCheckingSession, didLogOutDeliberately, login, register, logout }),
+    [currentUser, isCheckingSession, didLogOutDeliberately, login, register, logout],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
