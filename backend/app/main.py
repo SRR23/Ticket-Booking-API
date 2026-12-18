@@ -8,11 +8,13 @@ Swagger UI:        http://localhost:8000/docs
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_v1_router
 from app.core.config import settings
+from app.core.exceptions import AppError, AuthenticationError
 from app.db.session import engine
 
 
@@ -38,5 +40,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+
+@app.exception_handler(AppError)
+async def handle_app_error(_: Request, error: AppError) -> JSONResponse:
+    """Translate service-layer exceptions into consistent JSON error responses."""
+    headers = {"WWW-Authenticate": "Bearer"} if isinstance(error, AuthenticationError) else None
+    return JSONResponse(
+        status_code=error.status_code,
+        content={"detail": error.message, "code": error.error_code},
+        headers=headers,
+    )
+
 
 app.include_router(api_v1_router, prefix=settings.API_V1_PREFIX)
