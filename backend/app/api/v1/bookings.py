@@ -1,8 +1,8 @@
 from fastapi import APIRouter, status
 
 from app.api.deps import CustomerUser, DbSession
-from app.schemas.booking import BookingCreate, BookingResponse, PaymentRequest
-from app.services import booking_service
+from app.schemas.booking import BookingCreate, BookingResponse, PaymentRequest, RefundQuoteResponse
+from app.services import booking_service, refund_service
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
 
@@ -41,3 +41,19 @@ async def pay_for_booking(
 async def cancel_booking(booking_id: int, db_session: DbSession, current_user: CustomerUser):
     """Cancel an unpaid booking and release its seats immediately."""
     return await booking_service.cancel_booking(db_session, current_user, booking_id)
+
+
+@router.get("/{booking_id}/refund-quote", response_model=RefundQuoteResponse)
+async def get_refund_quote(booking_id: int, db_session: DbSession, current_user: CustomerUser):
+    """How much would be refunded right now under the refund policy (read-only)."""
+    return await refund_service.get_refund_quote(db_session, current_user, booking_id)
+
+
+@router.post("/{booking_id}/refund", response_model=BookingResponse)
+async def request_refund(booking_id: int, db_session: DbSession, current_user: CustomerUser):
+    """
+    Refund a paid booking (whole booking) according to the policy:
+    48h+ before the event 100%, 24-48h 50%, under 24h not refundable.
+    The promo code use is not restored.
+    """
+    return await refund_service.request_refund(db_session, current_user, booking_id)

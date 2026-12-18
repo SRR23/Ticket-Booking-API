@@ -11,7 +11,7 @@ from app.schemas.event import (
     TicketTypeResponse,
     TicketTypeUpdate,
 )
-from app.services import event_service
+from app.services import event_cancellation_service, event_service
 
 router = APIRouter(tags=["Events"])
 
@@ -52,6 +52,12 @@ async def update_event(
 @router.post("/events/{event_id}/publish", response_model=EventResponse)
 async def publish_event(event_id: int, db_session: DbSession, current_user: OrganizerOrAdminUser):
     return await event_service.publish_event(db_session, current_user, event_id)
+
+
+@router.post("/events/{event_id}/cancel", response_model=EventResponse)
+async def cancel_event(event_id: int, db_session: DbSession, current_user: OrganizerOrAdminUser):
+    """Cancel a published event: pending bookings are cancelled, paid ones refunded 100%."""
+    return await event_cancellation_service.cancel_event(db_session, current_user, event_id)
 
 
 @router.delete("/events/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
