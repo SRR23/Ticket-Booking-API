@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    # bcrypt work factor. 12 is a sane production default; tests lower it for speed.
+    BCRYPT_ROUNDS: int = Field(default=12, ge=4, le=16)
 
     # --- Business rules ---
     # How long an unpaid (PENDING) booking holds its seats before it expires.
@@ -49,6 +51,8 @@ class Settings(BaseSettings):
     PLATFORM_FEE_PERCENT: int = Field(default=10, ge=0, le=100)
     # How often Celery Beat sweeps for PENDING bookings whose time has passed.
     EXPIRY_SWEEP_INTERVAL_SECONDS: int = Field(default=60, ge=5)
+    # Upper bound of tickets in one booking, stops one user from hoarding a hall.
+    MAX_TICKETS_PER_BOOKING: int = Field(default=10, ge=1)
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -23,6 +23,8 @@ engine: AsyncEngine = create_async_engine(
     settings.DATABASE_URL,
     echo=settings.DATABASE_ECHO_SQL,
     pool_pre_ping=True,
+    pool_size=10,
+    max_overflow=20,
 )
 
 # expire_on_commit=False lets us read attributes of committed objects
