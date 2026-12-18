@@ -14,8 +14,7 @@ celery_app = Celery(
     "event_ticketing",
     broker=settings.CELERY_BROKER_URL,
     backend=settings.CELERY_RESULT_BACKEND,
-    # Task modules are registered here as they are implemented.
-    include=[],
+    include=["app.tasks.booking_tasks"],
 )
 
 celery_app.conf.update(
@@ -29,6 +28,12 @@ celery_app.conf.update(
     task_acks_late=True,
     task_reject_on_worker_lost=True,
     worker_prefetch_multiplier=1,
-    # Periodic jobs (e.g. the expired-booking sweep) are added here later.
-    beat_schedule={},
+    # Results aren't read by anyone; don't keep them in Redis forever.
+    result_expires=3600,
+    beat_schedule={
+        "expire-overdue-bookings": {
+            "task": "bookings.expire_overdue_bookings",
+            "schedule": float(settings.EXPIRY_SWEEP_INTERVAL_SECONDS),
+        },
+    },
 )
