@@ -307,7 +307,11 @@ export function EventDetailPage() {
               isLoading={isReserving}
               disabled={!isBookable || totalTickets === 0}
             >
-              {isBookable ? `Reserve ${totalTickets || ''} ticket${totalTickets === 1 ? '' : 's'}` : 'Sales closed'}
+              {!isBookable
+                ? 'Sales closed'
+                : currentUser
+                  ? `Reserve ${totalTickets || ''} ticket${totalTickets === 1 ? '' : 's'}`
+                  : 'Log in to reserve'}
             </Button>
             <p className="mt-3 flex items-start gap-1.5 text-xs text-slate-500">
               <Clock className="mt-0.5 size-3.5 shrink-0" />

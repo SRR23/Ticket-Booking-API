@@ -14,6 +14,21 @@ const DEMO_ACCOUNTS = [
 ]
 const DEMO_PASSWORD = 'password123'
 
+/**
+ * Only follow in-app paths from `?next=`. "//evil.com" or "https://..." would be an open redirect.
+ */
+function safeNextPath(rawNextPath) {
+  if (!rawNextPath || !rawNextPath.startsWith('/') || rawNextPath.startsWith('//') || rawNextPath.startsWith('/\\')) {
+    return null
+  }
+  return rawNextPath
+}
+
+/** Keep `?next=` when switching between the login and register pages. */
+function withNextPath(authPagePath, nextPath) {
+  return nextPath ? `${authPagePath}?next=${encodeURIComponent(nextPath)}` : authPagePath
+}
+
 function landingPathFor(user, requestedPath) {
   if (requestedPath) return requestedPath
   return user.role === 'CUSTOMER' ? '/' : '/organizer'
@@ -37,6 +52,7 @@ export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const nextPath = safeNextPath(searchParams.get('next'))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -47,7 +63,7 @@ export function LoginPage() {
     try {
       const user = await login(email, password)
       toast.success(`Welcome back, ${user.full_name.split(' ')[0]}!`)
-      navigate(landingPathFor(user, searchParams.get('next')), { replace: true })
+      navigate(landingPathFor(user, nextPath), { replace: true })
     } catch (error) {
       toast.error(error.message)
     } finally {
@@ -62,7 +78,7 @@ export function LoginPage() {
       footer={
         <>
           New here?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-500">
+          <Link to={withNextPath('/register', nextPath)} className="font-semibold text-indigo-600 hover:text-indigo-500">
             Create an account
           </Link>
         </>
@@ -116,6 +132,8 @@ const ROLE_OPTIONS = [
 export function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const nextPath = safeNextPath(searchParams.get('next'))
   const [form, setForm] = useState({ full_name: '', email: '', password: '', role: 'CUSTOMER' })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -128,7 +146,7 @@ export function RegisterPage() {
     try {
       const user = await register(form)
       toast.success('Account created!')
-      navigate(landingPathFor(user, null), { replace: true })
+      navigate(landingPathFor(user, nextPath), { replace: true })
     } catch (error) {
       toast.error(error.message)
     } finally {
@@ -143,7 +161,7 @@ export function RegisterPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
+          <Link to={withNextPath('/login', nextPath)} className="font-semibold text-indigo-600 hover:text-indigo-500">
             Log in
           </Link>
         </>

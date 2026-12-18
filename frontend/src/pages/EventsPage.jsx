@@ -15,8 +15,8 @@ function EventCard({ event }) {
   const isSoldOut = seatsAvailable === 0
 
   return (
-    <Link to={`/events/${event.id}`} className="group">
-      <Card className="h-full overflow-hidden transition duration-200 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-indigo-500/10">
+    <Link to={`/events/${event.id}`} className="group flex">
+      <Card className="flex w-full flex-col overflow-hidden transition duration-200 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-indigo-500/10">
         <div className={`relative h-36 bg-gradient-to-br ${eventGradient(event.id)} p-5`}>
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.35),transparent_60%)]" />
           <div className="relative flex h-full items-start justify-between">
@@ -29,9 +29,11 @@ function EventCard({ event }) {
             )}
           </div>
         </div>
-        <div className="space-y-4 p-5">
+        {/* flex-1 + mt-auto on the footer keeps price rows aligned across cards of different heights. */}
+        <div className="flex flex-1 flex-col gap-4 p-5">
           <div>
-            <h3 className="line-clamp-2 text-lg font-semibold text-slate-900 group-hover:text-indigo-600">
+            {/* Always reserve two lines so short and long titles line up in the grid. */}
+            <h3 className="line-clamp-2 min-h-14 text-lg font-semibold text-slate-900 group-hover:text-indigo-600">
               {event.title}
             </h3>
             <p className="mt-1 text-sm text-slate-500">
@@ -43,7 +45,7 @@ function EventCard({ event }) {
             </p>
           </div>
           <AvailabilityBar available={seatsAvailable} total={seatsTotal} />
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+          <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4">
             <div>
               <p className="text-xs text-slate-500">From</p>
               <p className="text-lg font-bold text-slate-900">{formatMoney(lowestPrice)}</p>
