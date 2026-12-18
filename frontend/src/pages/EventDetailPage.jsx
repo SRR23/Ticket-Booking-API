@@ -9,6 +9,7 @@ import { StatusBadge } from '../components/StatusBadge'
 import { Button, Card, ErrorState, Input, PageLoader } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useAsync } from '../hooks/useAsync'
+import { clearCartDraft, readCartDraft, saveCartDraft } from '../lib/cartDraft'
 import { eventGradient, formatDateTime, formatMoney } from '../lib/format'
 
 // Mirrors the backend's MAX_TICKETS_PER_BOOKING (the server enforces it anyway).
@@ -46,9 +47,12 @@ export function EventDetailPage() {
   const { currentUser } = useAuth()
   const { data: event, error, isLoading, reload } = useAsync(() => eventsApi.get(eventId), [eventId])
 
+  // A selection saved before a guest was sent to log in (read once on mount).
+  const [restoredDraft] = useState(() => readCartDraft(eventId))
+
   // ticketTypeId -> quantity selected
-  const [quantities, setQuantities] = useState({})
-  const [promoInput, setPromoInput] = useState('')
+  const [quantities, setQuantities] = useState(() => restoredDraft?.quantities ?? {})
+  const [promoInput, setPromoInput] = useState(() => restoredDraft?.promoInput ?? '')
   const [appliedPromoCode, setAppliedPromoCode] = useState(null)
   const [promoPreview, setPromoPreview] = useState(null)
   const [isApplyingPromo, setIsApplyingPromo] = useState(false)
@@ -86,13 +90,20 @@ export function EventDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appliedPromoCode, cartSignature, eventId])
 
+  // The draft is single-use. Clearing happens in an effect (not the state initializer above)
+  // because React StrictMode calls initializers twice in development.
+  useEffect(() => {
+    if (restoredDraft) clearCartDraft()
+  }, [restoredDraft])
+
   function setQuantity(ticketTypeId, quantity) {
     setQuantities((previous) => ({ ...previous, [ticketTypeId]: Math.max(0, quantity) }))
   }
 
   function requireCustomerLogin() {
     if (!currentUser) {
-      toast.info('Please log in to continue.')
+      saveCartDraft(eventId, { quantities, promoInput })
+      toast.info('Please log in to continue. Your selection will be kept.')
       navigate(`/login?next=/events/${eventId}`)
       return false
     }
