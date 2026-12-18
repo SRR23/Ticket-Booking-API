@@ -1,6 +1,9 @@
 # Local infrastructure: PostgreSQL + Redis.
 # Host ports are 5433/6380 (not the defaults) so they don't clash with a
 # locally installed PostgreSQL/Redis that may already be using 5432/6379.
+# Fixed project name so containers/volumes don't depend on the folder name.
+name: ticketing
+
 services:
   postgres:
     image: postgres:16-alpine

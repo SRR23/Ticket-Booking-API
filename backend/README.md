@@ -40,7 +40,11 @@ Rule of thumb: routers never contain business logic; services own transactions.
 
 Prerequisites: Python 3.10+, Docker + Docker Compose.
 
+All commands below are run from the `backend/` directory.
+
 ```bash
+cd backend
+
 # 1. Start PostgreSQL (host port 5433) and Redis (host port 6380)
 docker compose up -d
 
